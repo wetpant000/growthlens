@@ -1,0 +1,45 @@
+{
+  "evaluated_on": "2026-12-02",
+  "period": "2017-09-28 to 2026-10-26",
+  "stocks": 48,
+  "snapshots": 113,
+  "observations": 5421,
+  "horizon_days": 20,
+  "checks_tested": [
+    "Trend",
+    "Momentum (RSI)",
+    "MACD",
+    "Risk",
+    "Volume",
+    "Relative strength"
+  ],
+  "bands": [
+    {
+      "band": "Strong (80\u2013100)",
+      "count": 14,
+      "avg_excess_pct": -1.16,
+      "beat_nifty_pct": 50.0
+    },
+    {
+      "band": "Good (60\u201379)",
+      "count": 2325,
+      "avg_excess_pct": 0.28,
+      "beat_nifty_pct": 48.8
+    },
+    {
+      "band": "Neutral (40\u201359)",
+      "count": 2651,
+      "avg_excess_pct": 0.53,
+      "beat_nifty_pct": 51.9
+    },
+    {
+      "band": "Weak (0\u201339)",
+      "count": 431,
+      "avg_excess_pct": 1.1,
+      "beat_nifty_pct": 53.4
+    }
+  ],
+  "ic_mean": -0.0397,
+  "ic_positive_pct": 46.9,
+  "ic_t_stat": -1.93
+}

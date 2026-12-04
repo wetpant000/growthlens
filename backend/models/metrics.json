@@ -1,0 +1,10 @@
+{
+  "trained_on": "2026-11-30",
+  "test_period": "2025-11-20 to 2026-11-20",
+  "test_rows": 11656,
+  "accuracy": 0.4858,
+  "baseline_always_up": 0.4839,
+  "auc": 0.4934,
+  "range_coverage": 0.8164,
+  "stocks": 47
+}

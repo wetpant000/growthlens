@@ -1,0 +1,9 @@
+{
+  "appId": "in.growthlens.app",
+  "appName": "GrowthLens",
+  "webDir": "dist",
+  "server": {
+    "androidScheme": "http",
+    "cleartext": true
+  }
+}
