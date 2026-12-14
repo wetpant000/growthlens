@@ -28,14 +28,37 @@ _cache: dict = {}
 _lock = threading.Lock()
 
 
+STALE_SECONDS = 3600  # an expired value up to this old is served at once while a fresh one loads
+_refreshing = set()
+
+
 def cached(ttl_seconds):
+    """Cache results for ttl_seconds. After that, the old value is still returned straight away and a background
+    thread fetches a fresh one, so users don't wait for slow downloads (stale-while-revalidate)."""
     def deco(fn):
+        def refresh(key, args):
+            try:
+                value = fn(*args)
+                with _lock:
+                    _cache[key] = (time.time() + ttl_seconds, value)
+            except Exception:
+                pass  # keep serving the old value; the next request tries again
+            finally:
+                with _lock:
+                    _refreshing.discard(key)
+
         @wraps(fn)
         def wrapper(*args):
             key = (fn.__name__, args)
+            now = time.time()
             with _lock:
                 hit = _cache.get(key)
-                if hit and hit[0] > time.time():
+                if hit and hit[0] > now:
+                    return hit[1]
+                if hit and now - hit[0] < STALE_SECONDS:
+                    if key not in _refreshing:
+                        _refreshing.add(key)
+                        threading.Thread(target=refresh, args=(key, args), daemon=True).start()
                     return hit[1]
             value = fn(*args)
             with _lock:

@@ -1,0 +1,15 @@
+# Render's free plan sleeps after 15 minutes without visitors, and waking takes about a minute.
+# Opening the API every 10 minutes keeps it awake and its market data cache warm.
+name: Keep API awake
+on:
+  schedule:
+    - cron: "*/10 * * * *"
+  workflow_dispatch:
+jobs:
+  ping:
+    runs-on: ubuntu-latest
+    steps:
+      - run: |
+          for p in meta trending indices market commodities; do
+            curl -s -o /dev/null -m 120 -w "$p %{http_code} %{time_total}s\n" "https://growthlens-api-g8r7.onrender.com/api/$p"
+          done
