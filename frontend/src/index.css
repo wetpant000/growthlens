@@ -564,3 +564,4 @@ a.index-tile:hover { border-color: var(--line-strong); }
 .mood-bar .neu { background: var(--line-strong); }
 .mood-bar .neg { background: var(--down); }
 .plain-link { text-decoration: none; color: var(--text); }
+.btn.danger { color: var(--down); border-color: var(--down); }

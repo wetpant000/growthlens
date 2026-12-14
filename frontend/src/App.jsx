@@ -12,6 +12,7 @@ import Login from './pages/Login.jsx'
 import MarketNews from './pages/MarketNews.jsx'
 import Notifications, { NotificationBell } from './pages/Notifications.jsx'
 import Predictions from './pages/Predictions.jsx'
+import Privacy from './pages/Privacy.jsx'
 import Search from './pages/Search.jsx'
 import Sector from './pages/Sector.jsx'
 import Sectors from './pages/Sectors.jsx'
@@ -91,6 +92,7 @@ export default function App() {
             <Route path="/compare" element={<Compare />} />
             <Route path="/predictions" element={<Predictions />} />
             <Route path="/news" element={<MarketNews />} />
+            <Route path="/privacy" element={<Privacy />} />
             <Route path="/notifications" element={<Notifications />} />
             <Route path="/how-we-test" element={<Evaluation />} />
             <Route path="/login" element={<Login />} />

@@ -15,14 +15,14 @@ import pandas as pd
 from fastapi import Depends, FastAPI, HTTPException, Query
 from fastapi.middleware.cors import CORSMiddleware
 from pydantic import BaseModel, EmailStr, Field
-from sqlalchemy import select
+from sqlalchemy import delete, select
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
 
 from . import indicators as ind
 from . import insights, jobs, market, routes_auth, routes_user, universe
 from .auth import create_token, current_user, hash_password, verify_password
-from .db import User, WatchlistItem, get_db, init_db
+from .db import Alert, LoginCode, Notification, User, WatchlistItem, get_db, init_db
 from .health import health_score
 from .news import FINBERT_ENABLED, MARKET_TOPICS, add_impact, company_news, load_sentiment_model, market_news
 from .predict import MODEL_DIR, predict
@@ -103,6 +103,17 @@ def login(body: Credentials, db: Session = Depends(get_db)):
 @app.get("/api/auth/me")
 def me(user: User = Depends(current_user)):
     return {"email": user.email, "member_since": user.created_at.date().isoformat()}
+
+
+@app.delete("/api/auth/me")
+def delete_account(user: User = Depends(current_user), db: Session = Depends(get_db)):
+    """Deletes the account and everything stored for it (required by Google Play for apps with sign-up)."""
+    for model in (WatchlistItem, Alert, Notification):
+        db.execute(delete(model).where(model.user_id == user.id))
+    db.execute(delete(LoginCode).where(LoginCode.email == user.email))
+    db.delete(user)
+    db.commit()
+    return {"deleted": True}
 
 
 # ---------- market and stocks ----------

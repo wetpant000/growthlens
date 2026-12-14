@@ -3,7 +3,6 @@
   "appName": "GrowthLens",
   "webDir": "dist",
   "server": {
-    "androidScheme": "http",
-    "cleartext": true
+    "androidScheme": "https"
   }
 }

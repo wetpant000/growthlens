@@ -1,5 +1,7 @@
 // Settings-style account page: theme, sign-in state, about.
-import { Link } from 'react-router-dom'
+import { useState } from 'react'
+import { Link, useNavigate } from 'react-router-dom'
+import { api } from '../api'
 import { useAuth } from '../auth.jsx'
 import Icon from '../components/icons.jsx'
 import { Badge, Card } from '../components/ui.jsx'
@@ -11,6 +13,17 @@ const THEMES = [['light', 'Light', 'sun'], ['dark', 'Dark', 'moon'], ['system', 
 export default function Account() {
   const { email, logout } = useAuth()
   const { pref, setTheme } = useTheme()
+  const navigate = useNavigate()
+  const [deleteError, setDeleteError] = useState(null)
+
+  async function deleteAccount() {
+    if (!window.confirm('Delete your GrowthLens account? Your watchlist, alerts and notifications are deleted too. This cannot be undone.')) return
+    try {
+      await api('/api/auth/me', { method: 'DELETE' })
+      logout()
+      navigate('/')
+    } catch (e) { setDeleteError(e.message) }
+  }
 
   return (
     <div className="narrow">
@@ -47,6 +60,7 @@ export default function Account() {
           <li><InstallApp className="install-row" /></li>
           <li><Link to="/notifications"><Badge text="N" icon="bell" /><span>Notifications and alerts</span><Icon name="chevron" size={18} /></Link></li>
           <li><Link to="/how-we-test"><Badge text="T" icon="shield" /><span>How we test our algorithms</span><Icon name="chevron" size={18} /></Link></li>
+          <li><Link to="/privacy"><Badge text="P" icon="shield" /><span>Privacy policy</span><Icon name="chevron" size={18} /></Link></li>
           <li>
             <div><Badge text="A" icon="info" /><span>About GrowthLens<small className="muted block">
               Educational tool, not investment advice. Data from Yahoo Finance, NSE and Google News.</small></span></div>
@@ -56,6 +70,14 @@ export default function Account() {
           )}
         </ul>
       </Card>
+
+      {email && (
+        <Card title="Delete account">
+          <p className="muted small">Permanently deletes your account, watchlist, alerts and notifications.</p>
+          <button className="btn outline danger" onClick={deleteAccount}>Delete my account</button>
+          {deleteError && <p className="error small" role="alert">{deleteError}</p>}
+        </Card>
+      )}
     </div>
   )
 }
