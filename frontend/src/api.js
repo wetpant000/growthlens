@@ -25,8 +25,8 @@ export async function api(path, { method = 'GET', body } = {}) {
 }
 
 // Faster first screen: market data is saved on the device and shown instantly next time, then refreshed.
-// Personal data (watchlist, portfolio, alerts...) is never cached, so accounts on a shared device stay separate.
-const NO_CACHE = /^\/api\/(watchlist|paper|notifications|alerts|report|auth)/
+// Personal data (watchlist, alerts...) is never cached, so accounts on a shared device stay separate.
+const NO_CACHE = /^\/api\/(watchlist|notifications|alerts|report|auth)/
 const MAX_CACHED = 300_000 // characters; very large responses aren't worth the storage
 
 function readCache(path) {

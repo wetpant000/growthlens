@@ -254,3 +254,26 @@ def indices_live():
             pass
         out.append(item)
     return out
+
+
+# ---------- commodities and the rupee ----------
+COMMODITIES = [("gold", "GC=F", "Gold", "USD / troy oz"), ("silver", "SI=F", "Silver", "USD / troy oz"),
+               ("crude", "BZ=F", "Brent crude", "USD / barrel"), ("usdinr", "INR=X", "USD / INR", "₹ per US dollar")]
+TROY_OZ_G = 31.1035
+
+
+@cached(60)
+def commodities():
+    out = {}
+    for key, t, name, unit in COMMODITIES:
+        try:
+            q = quote(t)
+            out[key] = {"key": key, "name": name, "unit": unit, "price": q["price"], "change_pct": q["change_pct"]}
+        except Exception:
+            out[key] = {"key": key, "name": name, "unit": unit, "price": None, "change_pct": None}
+    # Rough rupee price per 10 g (international price × exchange rate; Indian prices add import duty and GST).
+    usd = out["usdinr"]["price"]
+    for key in ("gold", "silver"):
+        p = out[key]["price"]
+        out[key]["inr_10g"] = round(p * usd / TROY_OZ_G * 10) if p and usd else None
+    return {"status": market_status(), "items": list(out.values())}

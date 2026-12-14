@@ -4,12 +4,14 @@ import Icon from './components/icons.jsx'
 import InstallApp from './components/InstallApp.jsx'
 import SearchBox from './components/SearchBox.jsx'
 import Account from './pages/Account.jsx'
+import Compare from './pages/Compare.jsx'
 import Evaluation from './pages/Evaluation.jsx'
 import Home from './pages/Home.jsx'
 import Index from './pages/Index.jsx'
 import Login from './pages/Login.jsx'
+import MarketNews from './pages/MarketNews.jsx'
 import Notifications, { NotificationBell } from './pages/Notifications.jsx'
-import Portfolio from './pages/Portfolio.jsx'
+import Predictions from './pages/Predictions.jsx'
 import Search from './pages/Search.jsx'
 import Sector from './pages/Sector.jsx'
 import Sectors from './pages/Sectors.jsx'
@@ -17,12 +19,15 @@ import Stock from './pages/Stock.jsx'
 import Watchlist from './pages/Watchlist.jsx'
 import { useTheme } from './theme.jsx'
 
+// Desktop sidebar shows every section; the phone tab bar shows the ones marked `tab`.
 const NAV = [
-  { to: '/', label: 'Market', icon: 'home', end: true },
-  { to: '/search', label: 'Search', icon: 'search' },
-  { to: '/watchlist', label: 'Watchlist', icon: 'star' },
-  { to: '/portfolio', label: 'Portfolio', icon: 'wallet' },
-  { to: '/account', label: 'Account', icon: 'user' },
+  { to: '/', label: 'Market', icon: 'home', end: true, tab: true },
+  { to: '/search', label: 'Search', icon: 'search', tab: true },
+  { to: '/watchlist', label: 'Watchlist', icon: 'star', tab: true },
+  { to: '/compare', label: 'Compare', icon: 'compare' },
+  { to: '/predictions', label: 'Predictions', icon: 'target', tab: true },
+  { to: '/news', label: 'Market news', icon: 'news' },
+  { to: '/account', label: 'Account', icon: 'user', tab: true },
 ]
 
 function Brand() {
@@ -83,7 +88,9 @@ export default function App() {
             <Route path="/sector/:key" element={<Sector />} />
             <Route path="/watchlist" element={<Watchlist />} />
             <Route path="/account" element={<Account />} />
-            <Route path="/portfolio" element={<Portfolio />} />
+            <Route path="/compare" element={<Compare />} />
+            <Route path="/predictions" element={<Predictions />} />
+            <Route path="/news" element={<MarketNews />} />
             <Route path="/notifications" element={<Notifications />} />
             <Route path="/how-we-test" element={<Evaluation />} />
             <Route path="/login" element={<Login />} />
@@ -97,7 +104,7 @@ export default function App() {
 
       {/* Phone: bottom tab bar; the active tab becomes a blue tile */}
       <nav className="tabbar">
-        {NAV.map((n) => (
+        {NAV.filter((n) => n.tab).map((n) => (
           <NavLink key={n.to} to={n.to} end={n.end} aria-label={n.label}>
             <span className="tab-icon"><Icon name={n.icon} /></span>
             <span className="tab-label">{n.label}</span>

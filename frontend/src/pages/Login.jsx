@@ -62,7 +62,7 @@ export default function Login() {
     <div className="auth">
       <div className="auth-art" aria-hidden="true"><Icon name="shield" size={44} /></div>
       <h1>Welcome to GrowthLens</h1>
-      <p className="muted">Save your watchlist, get alerts and practise with a virtual portfolio.</p>
+      <p className="muted">Save your watchlist, get alerts and a weekly report card on the stocks you follow.</p>
 
       {config?.google_client_id && (
         <>

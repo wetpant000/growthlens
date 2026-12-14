@@ -22,5 +22,5 @@ export default function InstallApp({ className = '' }) {
     deferred = null
     setAvailable(false)
   }
-  return <button className={className} onClick={install}><Icon name="download" /> <span>Install GrowthLens app</span></button>
+  return <button className={className} onClick={install}><Icon name="download" /> <span>Install app</span></button>
 }

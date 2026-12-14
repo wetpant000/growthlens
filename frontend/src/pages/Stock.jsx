@@ -7,7 +7,6 @@ import ChartBlock, { RangeBar } from '../components/ChartBlock.jsx'
 import { ALGO, CHECKS } from '../algorithms.js'
 import { liveMs } from '../live.js'
 import { bigRupees, Card, InfoTip, LiveStamp, rupees, signed, Status } from '../components/ui.jsx'
-import { PracticeTrade } from './Portfolio.jsx'
 
 export default function Stock() {
   const { symbol } = useParams()
@@ -22,6 +21,8 @@ export default function Stock() {
   const health = useApi(`${base}/health${q}`)
   const prediction = useApi(`${base}/prediction${q}`)
   const news = useApi(`${base}/news${q}`)
+  const why = useApi(`${base}/why${q}`, liveMs(60_000, 0))
+  const risk = useApi(`${base}/risk${q}`)
   const o = overview.data
 
   return (
@@ -59,11 +60,9 @@ export default function Stock() {
 
         <ChartBlock basePath={base} query={q} />
 
-        {o && (
-          <Card title="Practice trade" right={<span className="muted small">Virtual money</span>}>
-            <PracticeTrade symbol={o.symbol} exchange={exchange} price={o.quote.price} />
-          </Card>
-        )}
+        <Card title="Why did it move today?" info={ALGO.why}>
+          <Status loading={why.loading} error={why.error}><WhyMoved w={why.data} /></Status>
+        </Card>
 
         {o && (
           <Card title="Performance" info={ALGO.performance}>
@@ -117,8 +116,12 @@ export default function Stock() {
           <Status loading={health.loading} error={health.error}><Health h={health.data} /></Status>
         </Card>
 
-        <Card title="5-day outlook" info={ALGO.prediction} right={<Link to="/how-we-test" className="see-all">How we test</Link>}>
+        <Card title="5-day outlook" info={ALGO.prediction} right={<Link to="/predictions" className="see-all">Track record</Link>}>
           <Status loading={prediction.loading} error={prediction.error}><Prediction p={prediction.data} /></Status>
+        </Card>
+
+        <Card title="Unusual activity check" info={ALGO.risk}>
+          <Status loading={risk.loading} error={risk.error}><Risk r={risk.data} /></Status>
         </Card>
       </div>
     </div>
@@ -310,6 +313,70 @@ function News({ n }) {
           {all ? 'Show less' : `Show ${n.items.length - SHOWN} more stories`}
         </button>
       )}
+    </>
+  )
+}
+
+// Splits today's move into market, sector and company-specific parts
+function WhyMoved({ w }) {
+  if (!w) return null
+  const parts = [['Market (Nifty × beta)', w.parts.market], [`Sector (${w.sector || 'unknown'})`, w.parts.sector], ['Company-specific', w.parts.company]]
+  const scale = Math.max(...parts.map(([, v]) => Math.abs(v)), 0.5)
+  return (
+    <>
+      <p className="why-total">
+        Today <b className={w.today_pct >= 0 ? 'up' : 'down'}>{signed(w.today_pct)}%</b>
+        <span className="muted small"> · Nifty {signed(w.nifty_pct)}% · usual daily swing ±{w.typical_pct}%</span>
+      </p>
+      <ul className="why-parts">
+        {parts.map(([label, v]) => (
+          <li key={label}>
+            <span className="small">{label}</span>
+            <span className="why-track" aria-hidden="true">
+              <i className={v >= 0 ? 'pos' : 'neg'} style={{ width: `${(Math.abs(v) / scale) * 50}%` }} />
+            </span>
+            <b className={`small num ${v >= 0 ? 'up' : 'down'}`}>{signed(v)}</b>
+          </li>
+        ))}
+      </ul>
+      <p className={`verdict ${w.unusual ? 'verdict-warn' : 'verdict-pending'}`}>{w.verdict}</p>
+      {w.news.length > 0 && (
+        <>
+          <h3>Company news, last 48 hours</h3>
+          <ul className="news">
+            {w.news.map((i) => (
+              <li key={i.link}>
+                <a href={i.link} target="_blank" rel="noreferrer">{i.title}</a>
+                <span className="muted small">{i.source}{i.sentiment && <span className={`tag tag-${i.sentiment}`}>{i.sentiment}</span>}</span>
+              </li>
+            ))}
+          </ul>
+        </>
+      )}
+      {!w.sector_exact && <p className="muted small">Sector index is the closest match for this company’s industry.</p>}
+    </>
+  )
+}
+
+// Pump-and-dump style warning signs, each shown with its reading
+function Risk({ r }) {
+  if (!r) return null
+  const tone = { Low: 'band-good', Medium: 'band-neutral', High: 'band-weak' }[r.level]
+  return (
+    <>
+      <p className="risk-head"><span className={`pill ${tone}`}>{r.level}</span> <span className="small">{r.flags_raised} of {r.flags.length} warning signs</span></p>
+      <ul className="checks">
+        {r.flags.map((f) => (
+          <li key={f.name}>
+            <div className="check-top">
+              <span>{f.flagged ? <Icon name="alert" size={14} /> : '✓'} {f.name}<InfoTip text={f.why} /></span>
+              <b className={f.flagged ? 'down' : 'muted'}>{f.flagged ? 'Flagged' : 'OK'}</b>
+            </div>
+            <span className="muted small">{f.detail}</span>
+          </li>
+        ))}
+      </ul>
+      <p className="muted small">{r.note}</p>
     </>
   )
 }

@@ -68,24 +68,27 @@ class Notification(Base):
     created_at: Mapped[datetime] = mapped_column(default=utcnow)
 
 
-class PaperAccount(Base):
-    """Virtual money for practice trading. No real orders are ever placed."""
-    __tablename__ = "paper_accounts"
-    user_id: Mapped[int] = mapped_column(ForeignKey("users.id", ondelete="CASCADE"), primary_key=True)
-    cash: Mapped[float] = mapped_column(default=100_000.0)
-    started_at: Mapped[datetime] = mapped_column(default=utcnow)
-
-
-class PaperTrade(Base):
-    __tablename__ = "paper_trades"
+class PredictionLog(Base):
+    """Every 5-day forecast the app shows, saved when it is made and graded 5 trading days later.
+    One row per stock per data date, so refreshing a page never logs the same forecast twice."""
+    __tablename__ = "prediction_log"
+    __table_args__ = (UniqueConstraint("symbol", "exchange", "as_of"),)
     id: Mapped[int] = mapped_column(primary_key=True)
-    user_id: Mapped[int] = mapped_column(ForeignKey("users.id", ondelete="CASCADE"), index=True)
-    symbol: Mapped[str] = mapped_column(String(32))
+    symbol: Mapped[str] = mapped_column(String(32), index=True)
     exchange: Mapped[str] = mapped_column(String(3))
-    side: Mapped[str] = mapped_column(String(4))  # "buy" or "sell"
-    qty: Mapped[int]
-    price: Mapped[float]
-    at: Mapped[datetime] = mapped_column(default=utcnow)
+    as_of: Mapped[str] = mapped_column(String(10))  # date of the last close the forecast used
+    direction: Mapped[str] = mapped_column(String(4))  # "up" or "down"
+    prob_up: Mapped[float]
+    low: Mapped[float]
+    high: Mapped[float]
+    last_close: Mapped[float]
+    model_trained_on: Mapped[str | None] = mapped_column(String(10), default=None)
+    logged_at: Mapped[datetime] = mapped_column(default=utcnow)
+    outcome_date: Mapped[str | None] = mapped_column(String(10), default=None)
+    outcome_close: Mapped[float | None] = mapped_column(default=None)
+    hit: Mapped[bool | None] = mapped_column(default=None)  # direction correct?
+    in_range: Mapped[bool | None] = mapped_column(default=None)  # inside the 80% range?
+    went_up: Mapped[bool | None] = mapped_column(default=None)  # for the "always up" baseline
 
 
 class LoginCode(Base):

@@ -8,7 +8,10 @@ import json
 import os
 import re
 import threading
+from concurrent.futures import ThreadPoolExecutor
+from datetime import datetime
 
+import pandas as pd
 from fastapi import Depends, FastAPI, HTTPException, Query
 from fastapi.middleware.cors import CORSMiddleware
 from pydantic import BaseModel, EmailStr, Field
@@ -17,11 +20,11 @@ from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
 
 from . import indicators as ind
-from . import market, routes_auth, routes_user, universe
+from . import insights, jobs, market, routes_auth, routes_user, universe
 from .auth import create_token, current_user, hash_password, verify_password
 from .db import User, WatchlistItem, get_db, init_db
 from .health import health_score
-from .news import add_impact, company_news, load_sentiment_model
+from .news import MARKET_TOPICS, add_impact, company_news, load_sentiment_model, market_news
 from .predict import MODEL_DIR, predict
 
 DISCLAIMER = "GrowthLens is an educational and informational tool, not investment advice."
@@ -30,7 +33,7 @@ app = FastAPI(title="GrowthLens API", description=DISCLAIMER)
 app.add_middleware(
     CORSMiddleware,
     # the website in development, and the Android app (Capacitor serves the app from these origins)
-    allow_origins=["http://localhost:5173", "http://127.0.0.1:5173", "https://localhost", "capacitor://localhost",
+    allow_origins=["http://localhost:5173", "http://127.0.0.1:5173", "http://localhost:5174", "http://127.0.0.1:5174", "https://localhost", "capacitor://localhost",
                    "http://localhost"],
     allow_methods=["*"], allow_headers=["*"],
 )
@@ -38,6 +41,10 @@ init_db()
 app.include_router(routes_auth.router)
 app.include_router(routes_user.router)
 routes_user.start_alert_checker()
+insights.start_grader()
+# Keep the home screen's market data warm so pages open fast.
+jobs.run_every("market-refresh", "Refresh market data", lambda: (
+    market.batch_quotes(tuple(universe.TRENDING_UNIVERSE)), market.indices_live(), market.commodities()), 300)
 # Load FinBERT in the background at startup, so the first news request doesn't wait for it.
 threading.Thread(target=load_sentiment_model, daemon=True).start()
 
@@ -275,7 +282,107 @@ def prediction(symbol: str, exchange: str = "NSE"):
     stock = not_found(market.daily_history, t, "2y")
     nifty = market.daily_history("^NSEI", "2y")["Close"]
     vix = market.daily_history("^INDIAVIX", "2y")["Close"]
-    return predict(stock, nifty, vix)
+    result = predict(stock, nifty, vix)
+    insights.log_prediction(symbol, exchange, result)  # every forecast shown goes into the public track record
+    return result
+
+
+@app.get("/api/stocks/{symbol}/why")
+def why(symbol: str, exchange: str = "NSE"):
+    return not_found(insights.why_moved, symbol.upper(), exchange, ticker_for(symbol, exchange))
+
+
+@app.get("/api/stocks/{symbol}/risk")
+def risk(symbol: str, exchange: str = "NSE"):
+    return not_found(insights.risk_check, symbol.upper(), ticker_for(symbol, exchange))
+
+
+@app.get("/api/macro")
+def macro():
+    return insights.macro_ripple()
+
+
+@app.get("/api/track-record")
+def track_record():
+    insights.grade_predictions()
+    return insights.track_record()
+
+
+@app.get("/api/commodities")
+def commodities():
+    return market.commodities()
+
+
+@app.get("/api/news/market")
+def news_market(topic: str = "market"):
+    if topic not in MARKET_TOPICS:
+        raise HTTPException(400, f"topic must be one of {list(MARKET_TOPICS)}")
+    return market_news(topic)
+
+
+@app.get("/api/automation")
+def automation():
+    return {"jobs": jobs.status(), "tracked_stocks": len(universe.TRENDING_UNIVERSE), "status": market.market_status()}
+
+
+_last_manual_run = {"at": None}
+
+
+@app.post("/api/automation/run")
+def automation_run():
+    """'Update now': runs every job once, at most once a minute so the button can't overload the server."""
+    now = datetime.now(market.IST)
+    if _last_manual_run["at"] and (now - _last_manual_run["at"]).total_seconds() < 60:
+        raise HTTPException(429, "Updated less than a minute ago. Try again shortly.")
+    _last_manual_run["at"] = now
+    for name in jobs.JOBS:
+        threading.Thread(target=jobs.run_now, args=(name,), daemon=True).start()
+    return {"started": list(jobs.JOBS)}
+
+
+def _compare_one(symbol: str):
+    t = ticker_for(symbol, "NSE")
+    stock = market.daily_history(t, "2y")
+    nifty = market.daily_history("^NSEI", "2y")["Close"]
+    vix = market.daily_history("^INDIAVIX", "2y")["Close"]
+    c = stock["Close"]
+    q, f = market.quote(t), market.fundamentals(t)
+    year = c[c.index >= c.index[-1] - pd.Timedelta(days=365)]
+    weekly = year.resample("W-FRI").last().dropna()
+    h = health_score(stock, nifty, f, company_news(company_name(symbol, t))["average_sentiment"])
+    p = predict(stock, nifty, vix)
+    if p.get("available"):
+        insights.log_prediction(symbol, "NSE", p)
+    return {
+        "symbol": symbol, "name": company_name(symbol, t), "sector": f.get("sector"),
+        "price": q["price"], "change_pct": q["change_pct"], "market_cap": q.get("market_cap"),
+        "return_1y_pct": round((float(year.iloc[-1]) / float(year.iloc[0]) - 1) * 100, 2),
+        "volatility_pct": round(float(ind.volatility(c, 30).iloc[-1]) * 100, 1),
+        "pe": f.get("pe"), "pb": f.get("pb"), "roe": f.get("roe"), "debt_to_equity": f.get("debt_to_equity"),
+        "dividend_yield": f.get("dividend_yield"), "profit_margin": f.get("profit_margin"),
+        "health": {"score": h["score"], "band": h["band"]},
+        "prediction": {"direction": p["direction"], "prob_up": p["prob_up"]} if p.get("available") else None,
+        # 1-year price rebased to 100, so stocks at very different prices share one chart
+        "series": [{"time": d.strftime("%Y-%m-%d"), "value": round(float(v) / float(weekly.iloc[0]) * 100, 2)}
+                   for d, v in weekly.items()],
+    }
+
+
+@app.get("/api/compare")
+def compare(symbols: str = Query(min_length=1, max_length=100)):
+    syms = list(dict.fromkeys(s.strip().upper() for s in symbols.split(",") if s.strip()))
+    if not 2 <= len(syms) <= 4:
+        raise HTTPException(400, "Pick 2 to 4 stocks to compare.")
+    with ThreadPoolExecutor(4) as pool:
+        results = list(pool.map(lambda s: _safe(_compare_one, s), syms))
+    return {"stocks": [r for r in results if r], "missing": [s for s, r in zip(syms, results) if not r]}
+
+
+def _safe(fn, *args):
+    try:
+        return fn(*args)
+    except (LookupError, HTTPException):
+        return None
 
 
 # ---------- watchlist (login required) ----------

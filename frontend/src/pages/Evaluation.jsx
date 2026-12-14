@@ -34,7 +34,7 @@ export default function Evaluation() {
       <Status loading={ev.loading} error={ev.error}>
         <Card title="1 · 5-day outlook (LightGBM model)">
           <p><b>What it predicts:</b> whether a stock will be higher in 5 trading days, and an 80% price range.</p>
-          <p><b>How it’s tested:</b> trained on about 9 years of daily data from 47 large NSE stocks, then tested on the most recent
+          <p><b>How it’s tested:</b> trained on about 9 years of daily data from 48 large NSE stocks, then tested on the most recent
             12 months, which it never saw. A 10-day gap separates training and test data so no 5-day outcome overlaps them.</p>
           {p ? (
             <>

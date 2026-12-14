@@ -6,7 +6,7 @@ export const ALGO = {
     'The score is their average × 10. Checks without data are skipped. ' +
     'How it’s tested: a 9-year backtest of the six price checks across 48 large stocks found higher scores did not lead to better next-month returns, so read it as today’s condition, not a forecast.',
   prediction:
-    'A LightGBM gradient-boosting model trained on about 10 years of daily data from 47 large NSE stocks. It reads 17 inputs: ' +
+    'A LightGBM gradient-boosting model trained on about 10 years of daily data from 48 large NSE stocks. It reads 17 inputs: ' +
     'returns over 1–60 days, distance from moving averages, RSI, MACD, volatility, volume, Nifty’s trend and India VIX. ' +
     'It was tested on the most recent 12 months, which it never saw while training. The reasons are SHAP values: how much each input ' +
     'pushed this prediction. The price range comes from two quantile models (10th and 90th percentile). ' +
@@ -25,6 +25,29 @@ export const ALGO = {
     'How it will be tested: spot checks against NSE’s published top gainers and losers.',
   flows:
     'Net = value of shares bought − value sold in the cash market, in ₹ crore, as published by NSE for the latest trading day.',
+  why:
+    'Beta (from about 120 days of daily returns) says how much this stock usually moves with Nifty 50. ' +
+    'Market part = beta × Nifty’s move today. Sector part = the sector index’s move minus Nifty’s. ' +
+    'Company part = what is left. If the company part is bigger than 1.5× the stock’s usual daily swing, the move is flagged ' +
+    'as unusual, and recent news is shown as a possible reason.',
+  risk:
+    'Seven warning signs often seen before pump-and-dump schemes, checked from public data: a volume spike (3× the 20-day average), ' +
+    'a spike with no news, a run-up over 40% in a month, repeated near-circuit days, price far above the 200-day average, losses, ' +
+    'and a small market cap. 0 signs = Low, 1–2 = Medium, 3 or more = High. A flag is a reason to look closer, not proof of wrongdoing.',
+  macro:
+    'Typical textbook links between global prices and Indian sectors, for example costlier crude hurts oil marketing companies, ' +
+    'paint makers and airlines. Each group’s figure is the average change of its stocks today, and “as expected” means it moved ' +
+    'the usual way. Moves under 0.3% in crude or the rupee are treated as too small to matter.',
+  trackRecord:
+    'Every 5-day forecast shown in the app is saved with its date, direction, probability and range. Once 5 trading days ' +
+    'have passed, the real closing price decides whether the direction was right and whether the price stayed inside the 80% range. ' +
+    'The “always up” figure is how often simply guessing “up” would have been right on the same forecasts.',
+  marketNews:
+    'Google News headlines from the last 2 days for each topic, labelled positive, negative or neutral by FinBERT, a language ' +
+    'model trained on financial text.',
+  automation:
+    'Jobs that run on the server by themselves: price and volume alerts are checked every minute, past predictions are graded ' +
+    'every hour and market data is refreshed every 5 minutes so pages open fast. “Update now” runs them all once.',
   performance:
     'Each bar runs from the low to the high of the period. The marker shows where today’s price sits in that range.',
 }

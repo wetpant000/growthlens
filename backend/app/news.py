@@ -38,16 +38,33 @@ def score(headlines):
 
 
 def company_news(company: str, days: int = 14, limit: int = 15):
+    return _safe_news(f'"{company}"', days, limit)
+
+
+# Market-wide headlines for the Market News page
+MARKET_TOPICS = {
+    "market": "Sensex OR Nifty stock market",
+    "economy": "RBI OR inflation OR GDP India economy",
+    "global": "US Fed OR crude oil OR global markets India",
+    "ipo": "IPO NSE BSE listing",
+}
+
+
+def market_news(topic: str = "market"):
+    return _safe_news(MARKET_TOPICS[topic], 2, 20)
+
+
+def _safe_news(query: str, days: int, limit: int):
     try:
-        return _company_news(company, days, limit)
+        return _news(query, days, limit)
     except LookupError:  # feed empty or blocked: answer "no news" without caching it
         return {"items": [], "sentiment_available": True, "average_sentiment": None}
 
 
 @cached(15 * 60)
-def _company_news(company: str, days: int, limit: int):
+def _news(query: str, days: int, limit: int):
     url = ("https://news.google.com/rss/search?q="
-           + quote_plus(f'"{company}" when:{days}d') + "&hl=en-IN&gl=IN&ceid=IN:en")
+           + quote_plus(f'{query} when:{days}d') + "&hl=en-IN&gl=IN&ceid=IN:en")
     feed = feedparser.parse(url)
     if not feed.entries:
         raise LookupError("Empty news feed")  # raising skips the cache, so the next request retries
