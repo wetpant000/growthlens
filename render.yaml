@@ -1,0 +1,16 @@
+# Render Blueprint: the GrowthLens API on Render's free plan (light build, no FinBERT).
+services:
+  - type: web
+    name: growthlens-api
+    runtime: docker
+    plan: free
+    rootDir: backend
+    dockerfilePath: ./Dockerfile.render
+    healthCheckPath: /api/meta
+    envVars:
+      - key: DATABASE_URL
+        sync: false          # paste the Neon connection string when Render asks
+      - key: GROWTHLENS_SECRET
+        generateValue: true  # Render creates a random secret
+      - key: GROWTHLENS_FINBERT
+        value: "0"

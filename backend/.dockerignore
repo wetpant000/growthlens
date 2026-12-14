@@ -1,0 +1,6 @@
+.venv/
+data/
+*.db
+.jwt_secret
+__pycache__/
+.env

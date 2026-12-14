@@ -59,6 +59,26 @@ npm run dev
 
 Open http://localhost:5173.
 
+## Deploy (free): Render + Neon
+
+The backend runs on Render's free plan and stores accounts in a free Neon Postgres database.
+`render.yaml` describes the service; `backend/Dockerfile.render` is a light build without FinBERT,
+because the free plan has 512 MB of RAM (it uses about 210 MB). News is then shown without
+positive/negative labels and the Health Score skips its news check.
+
+1. Create a free Postgres database on neon.tech and copy its connection string.
+2. On render.com: **New → Blueprint**, connect this GitHub repository, and paste the Neon string as
+   `DATABASE_URL` when asked. Render builds the API and gives it an address such as `https://growthlens-api.onrender.com`.
+3. Build the Android app against that address (see below).
+
+The free plan sleeps after 15 minutes without visitors; the next request takes about a minute to wake it,
+and background jobs (alerts, forecast grading) pause while it sleeps.
+`backend/Dockerfile` is the full build with FinBERT for any Docker host with about 1 GB of free RAM.
+
+Settings the backend reads: `DATABASE_URL`, `GROWTHLENS_SECRET` (signs login tokens),
+`CORS_ORIGINS` (deployed website addresses, comma-separated), `GROWTHLENS_FINBERT=0` (switch FinBERT off),
+`GOOGLE_CLIENT_ID` and `SMTP_*` (below).
+
 ## Optional setup: Google sign-in and emailed login codes
 
 Both are switched off until you set these environment variables before starting the backend.
@@ -87,11 +107,13 @@ or a real deployment), not in `npm run dev`.
 
 The Android project is in `frontend/android`. Building it needs Android Studio (which brings the Android SDK).
 
-1. A phone can't reach `localhost` on your computer. Find your computer's Wi-Fi IP address (for example `192.168.1.20`),
-   start the backend with `--host 0.0.0.0`, and build the app with that address:
-   `VITE_API_URL=http://192.168.1.20:8000 npm run build`
+1. A phone can't reach `localhost` on your computer. Build the app against the deployed backend
+   (or, for a same-Wi-Fi demo, your computer's IP with the backend started using `--host 0.0.0.0`):
+   `VITE_API_URL=https://growthlens-api.onrender.com npm run build`
 2. `npx cap sync android` copies the built website into the Android project.
-3. `npx cap open android` opens Android Studio; press Run to install on a phone or emulator.
+3. Build the APK with Java 21: `cd android && JAVA_HOME=/usr/lib/jvm/java-21-openjdk-amd64 ./gradlew assembleDebug`.
+   The APK is `android/app/build/outputs/apk/debug/app-debug.apk` and installs on Android 7.0 or newer
+   (allow "Install unknown apps" on the phone). Or `npx cap open android` and press Run in Android Studio.
 
 ## Data sources (all free)
 

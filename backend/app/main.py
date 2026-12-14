@@ -24,7 +24,7 @@ from . import insights, jobs, market, routes_auth, routes_user, universe
 from .auth import create_token, current_user, hash_password, verify_password
 from .db import User, WatchlistItem, get_db, init_db
 from .health import health_score
-from .news import MARKET_TOPICS, add_impact, company_news, load_sentiment_model, market_news
+from .news import FINBERT_ENABLED, MARKET_TOPICS, add_impact, company_news, load_sentiment_model, market_news
 from .predict import MODEL_DIR, predict
 
 DISCLAIMER = "GrowthLens is an educational and informational tool, not investment advice."
@@ -34,7 +34,9 @@ app.add_middleware(
     CORSMiddleware,
     # the website in development, and the Android app (Capacitor serves the app from these origins)
     allow_origins=["http://localhost:5173", "http://127.0.0.1:5173", "http://localhost:5174", "http://127.0.0.1:5174", "https://localhost", "capacitor://localhost",
-                   "http://localhost"],
+                   "http://localhost"]
+                  # deployed website addresses, comma-separated, e.g. CORS_ORIGINS=https://growthlens.vercel.app
+                  + [o.strip() for o in os.environ.get("CORS_ORIGINS", "").split(",") if o.strip()],
     allow_methods=["*"], allow_headers=["*"],
 )
 init_db()
@@ -46,7 +48,8 @@ insights.start_grader()
 jobs.run_every("market-refresh", "Refresh market data", lambda: (
     market.batch_quotes(tuple(universe.TRENDING_UNIVERSE)), market.indices_live(), market.commodities()), 300)
 # Load FinBERT in the background at startup, so the first news request doesn't wait for it.
-threading.Thread(target=load_sentiment_model, daemon=True).start()
+if FINBERT_ENABLED:
+    threading.Thread(target=load_sentiment_model, daemon=True).start()
 
 SYMBOL_RE = re.compile(r"^[A-Za-z0-9&\-_.]{1,20}$")
 

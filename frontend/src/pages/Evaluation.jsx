@@ -1,4 +1,5 @@
 // "How we test": how every algorithm in GrowthLens is evaluated, with the measured results.
+import { Link } from 'react-router-dom'
 import { useApi } from '../api'
 import { Card, Status } from '../components/ui.jsx'
 
@@ -56,7 +57,7 @@ export default function Evaluation() {
               </Verdict>
             </>
           ) : <p className="muted">Not tested yet: run <code>train_model.py</code>.</p>}
-          <p className="muted small"><b>Next:</b> a live track record. Each prediction will be saved before the outcome is known and graded automatically.</p>
+          <p className="muted small"><b>Live track record:</b> every prediction shown in the app is saved before the outcome is known and graded automatically after 5 trading days. See the <Link to="/predictions">Predictions</Link> page.</p>
         </Card>
 
         <Card title="2 · Stock Health Score">

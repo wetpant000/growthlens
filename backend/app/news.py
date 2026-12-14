@@ -3,6 +3,7 @@
 FinBERT is a BERT model trained on financial text. It runs locally on the CPU; the first
 call downloads it (~440 MB) and later calls reuse it.
 """
+import os
 import threading
 from datetime import datetime, timedelta, timezone
 from email.utils import parsedate_to_datetime
@@ -15,10 +16,14 @@ from .market import IST, cached
 
 _pipe = None
 _pipe_lock = threading.Lock()
+# Set GROWTHLENS_FINBERT=0 on small servers (FinBERT needs ~500 MB of RAM); news then shows without sentiment.
+FINBERT_ENABLED = os.environ.get("GROWTHLENS_FINBERT", "1") != "0"
 
 
 def load_sentiment_model():
     global _pipe
+    if not FINBERT_ENABLED:
+        raise RuntimeError("FinBERT is switched off on this server")
     with _pipe_lock:
         if _pipe is None:
             from transformers import pipeline
