@@ -107,13 +107,30 @@ def quote(ticker: str):
     }
 
 
-@cached(6 * 3600)
 def fundamentals(ticker: str):
-    """Company details and ratios. Yahoo's .info is slow, so it is cached for 6 hours."""
+    """Company details and ratios. Yahoo's .info is slow, so good answers are cached for 6 hours;
+    failures are not cached, so the next request tries again."""
     try:
-        info = yf.Ticker(ticker).info or {}
-    except Exception:
-        info = {}
+        return _fundamentals(ticker)
+    except LookupError:
+        return _fundamentals_from({})
+
+
+@cached(6 * 3600)
+def _fundamentals(ticker: str):
+    info = {}
+    for attempt in range(2):
+        try:
+            info = yf.Ticker(ticker).info or {}
+        except Exception as e:
+            print(f"[fundamentals] {ticker}: {type(e).__name__}: {str(e)[:150]}", flush=True)
+        if info.get("longName") or info.get("shortName") or info.get("trailingPE") is not None:
+            return _fundamentals_from(info)
+        time.sleep(1 + attempt)
+    raise LookupError(f"No company data from Yahoo for {ticker}")  # raising skips the cache
+
+
+def _fundamentals_from(info: dict):
     return {
         "name": info.get("longName") or info.get("shortName"),
         "sector": info.get("sector"), "industry": info.get("industry"),
