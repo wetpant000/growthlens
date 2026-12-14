@@ -3,6 +3,8 @@
   "appName": "GrowthLens",
   "webDir": "dist",
   "server": {
-    "androidScheme": "https"
+    "androidScheme": "https",
+    "url": "https://growthlens-phi.vercel.app",
+    "errorPath": "offline.html"
   }
 }
