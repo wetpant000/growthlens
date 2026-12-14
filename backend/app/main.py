@@ -37,6 +37,8 @@ app.add_middleware(
                    "http://localhost"]
                   # deployed website addresses, comma-separated, e.g. CORS_ORIGINS=https://growthlens.vercel.app
                   + [o.strip() for o in os.environ.get("CORS_ORIGINS", "").split(",") if o.strip()],
+    # the website on Vercel (production and preview addresses), which the Android app also loads
+    allow_origin_regex=r"https://growthlens[a-z0-9-]*\.vercel\.app",
     allow_methods=["*"], allow_headers=["*"],
 )
 init_db()
