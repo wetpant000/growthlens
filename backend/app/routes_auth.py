@@ -14,6 +14,7 @@ from datetime import datetime, timedelta, timezone
 from email.message import EmailMessage
 
 import bcrypt
+import requests
 from fastapi import APIRouter, Depends, HTTPException
 from pydantic import BaseModel, EmailStr, Field
 from sqlalchemy import select
@@ -46,7 +47,21 @@ def _user_for(email: str, db: Session) -> User:
 def config():
     """Tells the website which sign-in options are switched on."""
     return {"google_client_id": os.environ.get("GOOGLE_CLIENT_ID"),
-            "email_code": True, "email_code_dev_mode": not os.environ.get("SMTP_HOST")}
+            "email_code": _email_sender() is not None or _dev_codes(), "email_code_dev_mode": _email_sender() is None}
+
+
+def _email_sender():
+    """How login codes are emailed: Brevo's web API (works on hosts that block SMTP, like Render's free plan) or SMTP."""
+    if os.environ.get("BREVO_API_KEY") and os.environ.get("EMAIL_FROM"):
+        return "brevo"
+    if os.environ.get("SMTP_HOST"):
+        return "smtp"
+    return None
+
+
+def _dev_codes():
+    # Without an email service, codes are printed in the console: fine on your own computer, never on a deployed server.
+    return not os.environ.get("RENDER")
 
 
 # ---------- Sign in with Google ----------
@@ -82,16 +97,26 @@ class CodeVerify(BaseModel):
 
 
 def _send_code(email: str, code: str):
-    host = os.environ.get("SMTP_HOST")
-    if not host:
-        print(f"[DEV ONLY] Login code for {email}: {code}  (set SMTP_* settings to send real emails)", flush=True)
+    subject = f"Your GrowthLens login code: {code}"
+    text = (f"Your GrowthLens login code is {code}.\n\nIt expires in {CODE_MINUTES} minutes. "
+            "If you didn't ask for it, you can ignore this email.")
+    sender = _email_sender()
+    if sender is None:
+        print(f"[DEV ONLY] Login code for {email}: {code}  (set BREVO_API_KEY or SMTP_* to send real emails)", flush=True)
         return
+    if sender == "brevo":
+        r = requests.post("https://api.brevo.com/v3/smtp/email", timeout=15,
+                          headers={"api-key": os.environ["BREVO_API_KEY"], "accept": "application/json"},
+                          json={"sender": {"name": "GrowthLens", "email": os.environ["EMAIL_FROM"]},
+                                "to": [{"email": email}], "subject": subject, "textContent": text})
+        r.raise_for_status()
+        return
+    host = os.environ["SMTP_HOST"]
     msg = EmailMessage()
-    msg["Subject"] = f"Your GrowthLens login code: {code}"
+    msg["Subject"] = subject
     msg["From"] = os.environ.get("SMTP_FROM", os.environ["SMTP_USER"])
     msg["To"] = email
-    msg.set_content(f"Your GrowthLens login code is {code}.\n\nIt expires in {CODE_MINUTES} minutes. "
-                    "If you didn't ask for it, you can ignore this email.")
+    msg.set_content(text)
     with smtplib.SMTP(host, int(os.environ.get("SMTP_PORT", 587)), timeout=15) as s:
         s.starttls()
         s.login(os.environ["SMTP_USER"], os.environ["SMTP_PASSWORD"])
@@ -100,6 +125,8 @@ def _send_code(email: str, code: str):
 
 @router.post("/code/request")
 def request_code(body: CodeRequest, db: Session = Depends(get_db)):
+    if _email_sender() is None and not _dev_codes():
+        raise HTTPException(503, "Email codes are not set up on this server. Use a password instead.")
     email = body.email.lower()
     last = db.scalar(select(LoginCode).where(LoginCode.email == email).order_by(LoginCode.created_at.desc()))
     if last and (_now() - last.created_at).total_seconds() < RESEND_SECONDS:

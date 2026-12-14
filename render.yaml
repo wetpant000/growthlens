@@ -14,3 +14,7 @@ services:
         generateValue: true  # Render creates a random secret
       - key: GROWTHLENS_FINBERT
         value: "0"
+      - key: BREVO_API_KEY   # optional: emails login codes (brevo.com, free); SMTP is blocked on Render's free plan
+        sync: false
+      - key: EMAIL_FROM      # optional: the sender address you verified in Brevo
+        sync: false

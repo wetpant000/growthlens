@@ -35,6 +35,7 @@ export default function Login() {
   const { enter } = useAuth()
   const navigate = useNavigate()
   const config = useApi('/api/auth/config').data
+  const codeOn = config?.email_code !== false // hide "Email me a code" when the server can't send emails
 
   async function run(fn) {
     setError(null)
@@ -71,12 +72,12 @@ export default function Login() {
         </>
       )}
 
-      <div className="segmented auth-tabs" role="tablist" aria-label="Sign-in method">
+      {codeOn && <div className="segmented auth-tabs" role="tablist" aria-label="Sign-in method">
         <button role="tab" aria-selected={method === 'code'} onClick={() => { setMethod('code'); setError(null) }}>Email me a code</button>
         <button role="tab" aria-selected={method === 'password'} onClick={() => { setMethod('password'); setError(null) }}>Password</button>
-      </div>
+      </div>}
 
-      {method === 'code' ? (
+      {method === 'code' && codeOn ? (
         !codeSent ? (
           <form className="form" onSubmit={sendCode}>
             <label>Email<input type="email" autoComplete="email" required value={email} onChange={(e) => setEmail(e.target.value)} /></label>

@@ -92,7 +92,11 @@ Both are switched off until you set these environment variables before starting 
    The "Continue with Google" button appears on the login page automatically.
 
 **Emailed login codes**
-Without these settings, codes are printed in the backend console (for testing only).
+On your own computer without these settings, codes are printed in the backend console (for testing only).
+On a deployed server without them, the "Email me a code" option is hidden.
+On Render's free plan (which blocks SMTP), use Brevo: create a free account at brevo.com, verify your sender email
+under Senders, create an API key under SMTP & API, and set `BREVO_API_KEY` and `EMAIL_FROM` in Render's Environment.
+Elsewhere you can use SMTP instead.
 For Gmail, create an *app password* (Google Account → Security → 2-Step Verification → App passwords), then set:
 `SMTP_HOST=smtp.gmail.com SMTP_PORT=587 SMTP_USER=you@gmail.com SMTP_PASSWORD=<app password>`
 
