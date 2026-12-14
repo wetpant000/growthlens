@@ -4,10 +4,12 @@ NSE stocks use the ".NS" suffix, BSE stocks ".BO". Prices during market hours ca
 the exchange by up to about 15 minutes; truly real-time exchange feeds are paid.
 Every call is cached so we don't hit Yahoo on each page load.
 """
+import json
+import os
 import threading
 import time
 from datetime import datetime, time as dtime
-from functools import wraps
+from functools import lru_cache, wraps
 from zoneinfo import ZoneInfo
 
 import pandas as pd
@@ -113,7 +115,21 @@ def fundamentals(ticker: str):
     try:
         return _fundamentals(ticker)
     except LookupError:
-        return _fundamentals_from({})
+        saved = _snapshot_companies().get(ticker.rsplit(".", 1)[0])
+        return {**saved, "snapshot": True} if saved else _fundamentals_from({})
+
+
+_SNAPSHOT = os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "snapshot", "fundamentals.json")
+
+
+@lru_cache(maxsize=1)
+def _snapshot_companies():
+    """Saved company data (build_fundamentals.py), used when Yahoo refuses this server's requests."""
+    try:
+        with open(_SNAPSHOT) as fh:
+            return json.load(fh)["companies"]
+    except (OSError, ValueError, KeyError):
+        return {}
 
 
 @cached(6 * 3600)
