@@ -3,6 +3,9 @@
 Explainable insights for Indian stocks on NSE and BSE: a website and an Android app.
 Educational and informational only, not investment advice.
 
+- **Website:** https://growthlens-phi.vercel.app
+- **Android app:** [download the latest APK](https://github.com/wetpant000/growthlens/releases/latest) (Android 7.0+)
+
 ```
 backend/    Python FastAPI server: market data, Health Score, predictions, news, login
 frontend/   React website; the same code becomes the Android app through Capacitor
